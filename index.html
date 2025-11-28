@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NEON HUNTER ULTIMATE - HANGAR EDITION</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+    --neon-blue:#00f0ff;--neon-green:#39ff14;--neon-pink:#ff00ff;--neon-purple:#9d00ff;
+    --neon-red:#ff004c;--neon-yellow:#ffff00;--neon-white:#ffffff;--dark:#0a001a;
+}
+*{ margin:0;padding:0;box-sizing:border-box;user-select:none; }
+body,html{ height:100%;overflow:hidden;background:#000;font-family:'Orbitron',sans-serif;color:#fff; }
+canvas{ display:block; }
+
+/* UI LAYOUT */
+.overlay{
+    position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+    align-items:center;background:rgba(0,0,0,0.95);z-index:10;padding:20px;
+}
+.hidden{ display:none!important; }
+
+/* TEXT STYLES */
+.title{
+    font-size:8vw;
+    background:linear-gradient(90deg,#00f0ff,#ff00ff,#39ff14);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 40px #ff00ff;animation:g 2s infinite alternate;
+    margin-bottom:20px;text-align:center;line-height:1;
+}
+@keyframes g{to{text-shadow:0 0 80px #ff00ff,0 0 120px #00ffff;}}
+
+/* BUTTONS */
+.neon-btn{
+    padding:15px 40px;margin:10px;font-size:2.5vw;border:3px solid;border-radius:12px;
+    font-weight:900;text-transform:uppercase;cursor:pointer;transition:.3s;min-width:220px;
+    background: transparent; color: #fff;
+}
+.neon-btn:hover{ transform:scale(1.1);box-shadow:0 0 50px currentColor;background:rgba(255,255,255,.1); }
+.neon-btn:disabled{ opacity:0.5;cursor:not-allowed;transform:none; }
+
+.btn-easy{ border-color:var(--neon-blue);color:var(--neon-blue);box-shadow:0 0 20px var(--neon-blue); }
+.btn-medium{ border-color:var(--neon-green);color:var(--neon-green);box-shadow:0 0 20px var(--neon-green); }
+.btn-hard{ border-color:var(--neon-red);color:var(--neon-red);box-shadow:0 0 20px var(--neon-red); }
+.btn-shop{ border-color:var(--neon-purple);color:var(--neon-purple);box-shadow:0 0 25px var(--neon-purple); }
+.btn-skin{ border-color:var(--neon-pink);color:var(--neon-pink);box-shadow:0 0 25px var(--neon-pink); }
+.btn-vs{ border-color:var(--neon-yellow);color:var(--neon-yellow);box-shadow:0 0 25px var(--neon-yellow); }
+
+.mode-btn{ padding:12px 30px;border:2px solid #555;color:#555;border-radius:8px;cursor:pointer;font-size:2vw;transition:.3s;margin:0 10px; }
+.mode-btn.active{ border-color:var(--neon-purple);color:var(--neon-purple);box-shadow:0 0 30px var(--neon-purple);background:rgba(157,0,255,.15); }
+
+/* HUD */
+#ui{
+    position:absolute;top:10px;left:10px;right:10px;z-index:5;display:flex;justify-content:space-between;
+    font-size:2.8vh;pointer-events:none;
+}
+.vs-hud-container { display: none; width: 100%; justify-content: space-between; padding: 0 50px; }
+.vs-stat { text-align: center; }
+.vs-timer { position: absolute; left: 50%; transform: translateX(-50%); font-size: 4vh; color: var(--neon-yellow); text-shadow: 0 0 20px red; }
+
+.credits-display{
+    position:absolute;top:20px;right:20px;font-size:3vh;color:var(--neon-yellow);
+    font-weight:900;text-shadow:0 0 20px currentColor;z-index:100;
+}
+
+/* ULTIMATE BARS */
+.ult-container {
+    position: absolute; bottom: 20px; width: 300px; height: 30px;
+    border: 2px solid #fff; border-radius: 15px; overflow: hidden;
+    background: rgba(0,0,0,0.5); z-index: 5;
+    box-shadow: 0 0 10px rgba(255,255,255,0.2);
+}
+#p1-ult-container { left: 20px; border-color: var(--neon-blue); }
+#p2-ult-container { right: 20px; border-color: var(--neon-green); display: none; }
+.ult-bar { height: 100%; width: 0%; transition: width 0.1s linear; }
+.ult-text {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 14px; text-shadow: 1px 1px 2px black;
+}
+.ult-ready { animation: pulse-ult 0.5s infinite alternate; box-shadow: 0 0 20px currentColor; }
+
+@keyframes pulse-ult { from { opacity: 0.8; } to { opacity: 1; text-shadow: 0 0 10px #fff; } }
+
+/* WINNER SCREEN */
+#winner-screen .winner-title {
+    font-size: 8vw; font-weight: 900; margin-bottom: 20px;
+    text-shadow: 0 0 50px currentColor;
+}
+.p1-wins { color: var(--neon-blue); }
+.p2-wins { color: var(--neon-green); }
+.draw { color: #fff; }
+
+/* GRIDS (SHOP & SKINS) */
+.grid-container{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px;
+    width:90%;max-width:1400px;margin:20px auto;max-height: 70vh; overflow-y: auto;
+}
+.card-item{
+    background:rgba(20,0,40,.8);border:2px solid;border-radius:15px;
+    padding:15px;transition:.4s;box-shadow:0 0 20px rgba(0,0,0,.5);text-align: center;
+    border-color: #555; position: relative;
+}
+.card-item:hover{ transform:translateY(-10px); }
+.shop-price{ color:var(--neon-yellow);font-size:1.5em;font-weight:900;margin:10px 0; }
+
+/* SKINS SPECIFIC */
+.skin-preview {
+    width: 80px; height: 80px; border-radius: 50%; margin: 10px auto;
+    border: 4px solid #fff; box-shadow: 0 0 30px currentColor;
+    background: #000;
+}
+.equipped-badge {
+    position: absolute; top: 10px; right: 10px; background: var(--neon-green);
+    color: #000; padding: 2px 8px; font-weight: bold; border-radius: 4px;
+    font-size: 0.8rem; box-shadow: 0 0 10px var(--neon-green);
+}
+.locked-skin { filter: grayscale(1); opacity: 0.7; }
+.locked-skin:hover { filter: grayscale(0); opacity: 1; }
+
+.controls-hint{ margin-top:30px;color:#aaa;font-size: 1.2rem; text-align: center; border: 1px solid #333; padding: 10px; border-radius: 8px; background: rgba(0,0,0,0.5);}
+
+/* Hangar preview on start screen */
+.hangar-panel{
+    display:flex;align-items:center;gap:20px;margin-top:20px;
+    background:rgba(255,255,255,0.03);padding:15px;border-radius:12px;border:1px solid #222;
+}
+.hangar-swatch{
+    width:110px;height:110px;border-radius:14px;border:3px solid #222;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 40px rgba(255,255,255,.05);
+}
+.hangar-controls button{ padding:10px 14px;border-radius:8px;border:1px solid #444;background:transparent;color:#fff;cursor:pointer; }
+
+/* responsive */
+@media(max-width:768px){
+    .title{font-size:11vw;}
+    .neon-btn{font-size:5vw;padding:15px 25px;}
+    .grid-container{grid-template-columns:1fr;}
+    .ult-container { width: 40%; bottom: 60px; }
+    .hangar-panel{flex-direction:column;}
+}
+</style>
+</head>
+<body>
+<div id="game-container">
+    <div class="credits-display">Credits: <span id="credits-display">0</span></div>
+
+    <div id="ui">
+        <div id="coop-stats">HP <span id="health">100</span> | <span id="multiplier">1x</span></div>
+        
+        <div id="vs-stats" class="vs-hud-container">
+            <div class="vs-stat" id="p1-hud-stat">P1 HP: <span id="p1-hp">100</span><br>ORBS: <span id="p1-orbs">0</span></div>
+            <div class="vs-timer">TIME: <span id="vs-timer">120</span></div>
+            <div class="vs-stat" id="p2-hud-stat">P2 HP: <span id="p2-hp">100</span><br>ORBS: <span id="p2-orbs">0</span></div>
+        </div>
+
+        <div id="score-container">SCORE <span id="score">0</span> | HI <span id="hiscore">0</span></div>
+    </div>
+
+    <div id="p1-ult-container" class="ult-container">
+        <div id="p1-ult-bar" class="ult-bar" style="background:var(--neon-blue)"></div>
+        <div class="ult-text">P1 ULTIMATE (E)</div>
+    </div>
+    <div id="p2-ult-container" class="ult-container">
+        <div id="p2-ult-bar" class="ult-bar" style="background:var(--neon-green)"></div>
+        <div class="ult-text">P2 ULTIMATE (/)</div>
+    </div>
+
+    <div id="start-screen" class="overlay">
+        <h1 class="title">NEON HUNTER<br>ULTIMATE</h1>
+        <div style="display:flex;gap:20px;margin:20px 0;">
+            <div id="mode-1p" class="mode-btn active" onclick="setMode(1)">1 PLAYER</div>
+            <div id="mode-2p" class="mode-btn" onclick="setMode(2)">2P CO-OP</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:15px;">
+            <button class="neon-btn btn-easy" onclick="startGame('easy')">EASY</button>
+            <button class="neon-btn btn-medium" onclick="startGame('medium')">MEDIUM</button>
+            <button class="neon-btn btn-hard" onclick="startGame('hard')">HARD</button>
+        </div>
+        <button class="neon-btn btn-vs" onclick="startVSMode()">⚔️ VS CHALLENGE ⚔️</button>
+        
+        <div style="display:flex; gap: 15px;">
+            <button class="neon-btn btn-shop" onclick="openShop()">UPGRADES</button>
+            <button class="neon-btn btn-skin" onclick="openSkins()">HANGAR</button>
+        </div>
+
+        <div class="hangar-panel" id="start-hangar">
+            <div class="hangar-swatch" id="hangar-swatch" title="Equipped skin preview">
+                <!-- small ship preview will be painted here -->
+                <div id="hangar-dot" style="width:46px;height:46px;border-radius:50%;box-shadow:0 0 30px #00f0ff;"></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="font-weight:900;font-size:1.1rem">Equipped Skin: <span id="hangar-skin-name">CYBER BLUE</span></div>
+                <div class="hangar-controls" style="display:flex;gap:8px;">
+                    <button onclick="cycleSkin(-1)">◀</button>
+                    <button onclick="equipCurrentSkin()" class="neon-btn" style="padding:8px 14px;font-size:1rem;">EQUIP</button>
+                    <button onclick="cycleSkin(1)">▶</button>
+                    <button onclick="openSkins()" class="neon-btn btn-skin" style="padding:8px 14px;font-size:1rem;">OPEN HANGAR</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls-hint">
+            <span style="color:var(--neon-blue)">P1:</span> WASD Move &bull; SPACE Shoot &bull; <b>E Ultimate</b><br>
+            <span style="color:var(--neon-green)">P2:</span> ARROWS Move &bull; ENTER Shoot &bull; <b>/ Ultimate</b>
+        </div>
+    </div>
+
+    <div id="shop-screen" class="overlay hidden">
+        <h1 class="title">NEON ARMORY</h1>
+        <div class="grid-container" id="shop-grid"></div>
+        <button class="neon-btn btn-medium" onclick="closeOverlay()">BACK TO MENU</button>
+    </div>
+
+    <div id="skin-screen" class="overlay hidden">
+        <h1 class="title" style="color:var(--neon-pink)">SHIP SKINS</h1>
+        <div class="grid-container" id="skin-grid"></div>
+        <button class="neon-btn btn-medium" onclick="closeOverlay()">BACK TO MENU</button>
+    </div>
+
+    <div id="gameover-screen" class="overlay hidden">
+        <h1 class="title" style="font-size:7vw">MISSION FAILED</h1>
+        <p style="font-size:6vw;color:#00ffff">SCORE <span id="final-score">0</span></p>
+        <p style="font-size:4vw;color:#ffaa00">+<span id="credits-earned">0</span> Credits</p>
+        <button class="neon-btn btn-medium" onclick="location.reload()">RESTART SYSTEM</button>
+    </div>
+
+    <div id="winner-screen" class="overlay hidden">
+        <h1 id="winner-title" class="winner-title">PLAYER 1 WINS!</h1>
+        <p style="font-size:3vw; margin-bottom:10px">REASON: <span id="win-reason" style="color:#fff">SURVIVAL</span></p>
+        <div style="display:flex; gap:40px; font-size:2vw; border:1px solid #555; padding:20px; border-radius:10px; background:rgba(255,255,255,0.1)">
+            <div style="text-align:center">
+                <div id="w-p1-label" style="color:var(--neon-blue)">P1 ORBS</div>
+                <div id="end-p1-orbs" style="font-size:4vw; font-weight:bold">0</div>
+            </div>
+            <div style="text-align:center">
+                <div id="w-p2-label" style="color:var(--neon-green)">P2 ORBS</div>
+                <div id="end-p2-orbs" style="font-size:4vw; font-weight:bold">0</div>
+            </div>
+        </div>
+        <button class="neon-btn btn-vs" style="margin-top:30px" onclick="location.reload()">PLAY AGAIN</button>
+    </div>
+
+    <canvas id="canvas"></canvas>
+</div>
+
+<script>
+// --- AUDIO ENGINE ---
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+const audioCtx = new (AudioContext)();
+function beep(f=440,d=0.1,v=0.3,t='square'){
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = t; o.frequency.value = f;
+    g.gain.setValueAtTime(v, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + d);
+}
+
+// --- DATA & SAVES ---
+const UPGRADES = [
+    {id:"hp",  name:"HULL PLATING",   icon:"❤️", max:5, base:100, mult:2.5, desc:"+30 Starting HP"},
+    {id:"gun", name:"LASER AMP",      icon:"🔫", max:8, base:350, mult:2.5, desc:"+Damage & Fire Rate"},
+    {id:"dmg", name:"RAM SPIKES",     icon:"⚔️", max:6, base:150, mult:3.0, desc:"+Ramming Damage"},
+    {id:"spd", name:"ENGINE TUNE",    icon:"⚡", max:5, base:200, mult:2.8, desc:"+15% Move Speed"},
+    {id:"mag", name:"ORB MAGNET",     icon:"🧲", max:4, base:300, mult:3.5, desc:"Attract Orbs"},
+    {id:"cap", name:"MULTIPLIER",     icon:"📈", max:5, base:500, mult:4.0, desc:"+5 Max Combo"},
+    {id:"cred",name:"CREDIT HACK",    icon:"💰", max:6, base:400, mult:3.2, desc:"+20% Earnings"},
+];
+
+const SKINS = [
+    {id:"default", name:"CYBER BLUE",  color:"#00f0ff", price:0},
+    {id:"lime",    name:"ACID LIME",   color:"#39ff14", price:1000},
+    {id:"rose",    name:"NEON ROSE",   color:"#ff00ff", price:1500},
+    {id:"gold",    name:"MIDAS TOUCH", color:"#ffd700", price:5000},
+    {id:"red",     name:"CRIMSON",     color:"#ff004c", price:2500},
+    {id:"white",   name:"PHANTOM",     color:"#ffffff", price:4000},
+    {id:"orange",  name:"SOLAR FLARE", color:"#ffaa00", price:3000},
+    {id:"purple",  name:"VOID WALKER", color:"#9d00ff", price:3500},
+];
+
+let credits = parseInt(localStorage.getItem("NH_credits") || "0");
+let upgrades = JSON.parse(localStorage.getItem("NH_upgrades") || "{}");
+// FIXED: valid JSON fallback for unlocked skins (previously used single quotes which is invalid)
+let unlockedSkins = JSON.parse(localStorage.getItem("NH_skins") || '["default"]');
+if (!Array.isArray(unlockedSkins)) unlockedSkins = ["default"];
+let currentSkin = localStorage.getItem("NH_selected_skin") || "default";
+
+// ensure upgrades keys exist
+UPGRADES.forEach(u => { if (!(u.id in upgrades)) upgrades[u.id] = 0; });
+
+function saveGame() {
+    localStorage.setItem("NH_credits", credits);
+    localStorage.setItem("NH_upgrades", JSON.stringify(upgrades));
+    localStorage.setItem("NH_skins", JSON.stringify(unlockedSkins));
+    localStorage.setItem("NH_selected_skin", currentSkin);
+}
+
+// --- UI MANAGERS ---
+function updateCreditsDisplay() { document.getElementById("credits-display").textContent = credits; }
+
+function getUpgradePrice(id) {
+    const u = UPGRADES.find(x => x.id === id);
+    const lvl = upgrades[id];
+    if (lvl >= u.max) return null;
+    return Math.round(u.base * Math.pow(u.mult, lvl));
+}
+
+function buyUpgrade(id) {
+    const price = getUpgradePrice(id);
+    if (!price || credits < price) return;
+    credits -= price;
+    upgrades[id]++;
+    saveGame();
+    updateCreditsDisplay();
+    updateShopUI();
+    beep(1200, 0.1, 0.4, 'sine');
+}
+
+function buySkin(id) {
+    const skin = SKINS.find(s => s.id === id);
+    if(unlockedSkins.includes(id) || credits < skin.price) return;
+    credits -= skin.price;
+    unlockedSkins.push(id);
+    saveGame();
+    updateCreditsDisplay();
+    updateSkinsUI();
+    updateStartHangarPreview(); // reflect purchased skin in preview
+    beep(1000, 0.1, 0.4, 'sine');
+}
+
+function equipSkin(id) {
+    if(!unlockedSkins.includes(id)) return;
+    currentSkin = id;
+    saveGame();
+    updateSkinsUI();
+    updateStartHangarPreview();
+    beep(1500, 0.05, 0.4, 'square');
+}
+
+// Additional helper: equip currently selected skin index (for start menu cycling)
+let _hangarIndex = SKINS.findIndex(s => s.id === currentSkin);
+if(_hangarIndex < 0) _hangarIndex = 0;
+
+function equipCurrentSkin() {
+    const s = SKINS[_hangarIndex];
+    if (!s) return;
+    if (!unlockedSkins.includes(s.id)) {
+        // If not owned, attempt to buy automatically if player has credits
+        if (credits >= s.price) {
+            buySkin(s.id);
+            equipSkin(s.id);
+        } else {
+            // can't buy: flash sound
+            beep(200, 0.08, 0.2, 'square');
+            return;
+        }
+    } else equipSkin(s.id);
+}
+
+function cycleSkin(dir) {
+    _hangarIndex = (_hangarIndex + dir + SKINS.length) % SKINS.length;
+    updateStartHangarPreview();
+}
+
+function openShop() {
+    document.getElementById("start-screen").classList.add("hidden");
+    document.getElementById("shop-screen").classList.remove("hidden");
+    updateShopUI();
+}
+
+function openSkins() {
+    document.getElementById("start-screen").classList.add("hidden");
+    document.getElementById("skin-screen").classList.remove("hidden");
+    updateSkinsUI();
+}
+
+function closeOverlay() {
+    document.getElementById("shop-screen").classList.add("hidden");
+    document.getElementById("skin-screen").classList.add("hidden");
+    document.getElementById("start-screen").classList.remove("hidden");
+}
+
+function updateShopUI() {
+    const grid = document.getElementById("shop-grid");
+    grid.innerHTML = "";
+    UPGRADES.forEach(u => {
+        const div = document.createElement("div");
+        div.className = "card-item";
+        div.style.borderColor = "var(--neon-purple)";
+        const price = getUpgradePrice(u.id);
+        const level = upgrades[u.id];
+        div.innerHTML = `
+            <div style="font-size:50px;margin-bottom:10px">${u.icon}</div>
+            <h3 style="font-size:1.2em;color:var(--neon-purple)">${u.name}</h3>
+            <p style="color:#aaa;font-size:0.8em;margin-bottom:5px">${u.desc}</p>
+            <div style="color:${level===u.max?'#ff004c':'#39ff14'};font-size:1em;font-weight:bold;margin-bottom:10px">
+                LVL ${level} / ${u.max}
+            </div>
+            ${price !== null ?
+                `<div class="shop-price">${price} CR</div>
+                <button class="neon-btn btn-medium" style="min-width:100px;font-size:1.2rem;padding:10px" 
+                ${credits < price ? 'disabled' : ''} onclick="buyUpgrade('${u.id}')">
+                    ${credits < price ? 'LOCKED' : 'UPGRADE'}
+                </button>` :
+                `<div style="color:#555;font-size:1.2em;border:1px solid #555;padding:10px;border-radius:8px">MAXED</div>`
+            }
+        `;
+        grid.appendChild(div);
+    });
+}
+
+function updateSkinsUI() {
+    const grid = document.getElementById("skin-grid");
+    grid.innerHTML = "";
+    SKINS.forEach(s => {
+        const div = document.createElement("div");
+        const owned = unlockedSkins.includes(s.id);
+        const equipped = currentSkin === s.id;
+        
+        div.className = "card-item " + (owned ? "" : "locked-skin");
+        div.style.borderColor = s.color;
+        
+        let btnHTML = "";
+        if(equipped) {
+            btnHTML = `<div style="color:${s.color};font-weight:900;padding:10px;border:1px solid ${s.color};border-radius:8px">EQUIPPED</div>`;
+        } else if(owned) {
+            btnHTML = `<button class="neon-btn" style="border-color:${s.color};color:${s.color};min-width:100px;font-size:1.2rem;padding:10px" onclick="equipSkin('${s.id}')">EQUIP</button>`;
+        } else {
+            btnHTML = `<div class="shop-price">${s.price} CR</div>
+                       <button class="neon-btn" style="border-color:#555;color:#aaa;min-width:100px;font-size:1.2rem;padding:10px" 
+                       ${credits < s.price ? 'disabled' : ''} onclick="buySkin('${s.id}')">
+                           BUY
+                       </button>`;
+        }
+
+        div.innerHTML = `
+            ${equipped ? '<div class="equipped-badge">ACTIVE</div>' : ''}
+            <div class="skin-preview" style="background:#000; box-shadow:0 0 20px ${s.color}; border-color:${s.color}">
+                <div style="width:56px;height:56px;border-radius:50%;background:${s.color};margin:auto;box-shadow:0 0 20px ${s.color};"></div>
+            </div>
+            <h3 style="font-size:1.2em;color:${s.color}">${s.name}</h3>
+            ${btnHTML}
+        `;
+        grid.appendChild(div);
+    });
+    // ensure start hangar preview reflects updates
+    updateStartHangarPreview();
+}
+
+// --- GAME CORE ---
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+let game = {
+    state: "menu", mode: 1, diff: "medium",
+    score: 0, health: 100, maxHealth: 100, multiplier: 1, combo: 0,
+    freezeTimer: 0, hiscore: parseInt(localStorage.getItem("NH_hiscore") || "0"),
+    timer: 0, vsTimeLeft: 120
+};
+document.getElementById("hiscore").textContent = game.hiscore;
+updateCreditsDisplay();
+
+const keys = {};
+window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; });
+window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+
+let players = [], orbs = [], enemies = [], particles = [], bullets = [], floatingTexts = [];
+let stars = [], nebulae = [];
+
+const DIFFICULTY = {
+    easy:   { baseHP: 100 + upgrades["hp"]*30, orbs: 14, orbInt: 700, enemyInt: 2000, enemySpeed: 0.7, enemyHP: 0.8 },
+    medium: { baseHP: 100 + upgrades["hp"]*30, orbs: 9,  orbInt: 900, enemyInt: 1400, enemySpeed: 1.0, enemyHP: 1.0 },
+    hard:   { baseHP: 100 + upgrades["hp"]*30, orbs: 6,  orbInt: 1100, enemyInt: 800, enemySpeed: 1.4, enemyHP: 1.4 },
+    vs:     { baseHP: 100, orbs: 10, orbInt: 800, enemyInt: 1200, enemySpeed: 1.1, enemyHP: 1.0 }
+};
+
+function setMode(m) {
+    game.mode = m;
+    document.getElementById("mode-1p").classList.toggle("active", m === 1);
+    document.getElementById("mode-2p").classList.toggle("active", m === 2);
+}
+
+function createPlayer(id) {
+    // DETERMINE SKIN COLOR
+    let pColor = "#00f0ff";
+    
+    if(id === 1) {
+        // Player 1 uses the equipped skin
+        const skinObj = SKINS.find(s => s.id === currentSkin);
+        pColor = skinObj ? skinObj.color : "#00f0ff";
+    } else {
+        // Player 2 Logic: Default Green
+        pColor = "#39ff14";
+        // If Player 1 is also Green (or close to it), make Player 2 Blue to avoid confusion
+        const p1Skin = SKINS.find(s => s.id === currentSkin);
+        if(p1Skin && (p1Skin.id === "lime" || p1Skin.color === "#39ff14")) {
+            pColor = "#00f0ff"; // Swap to blue
+        }
+    }
+
+    return {
+        id, color: pColor,
+        x: canvas.width / 2 + (id === 1 ? -100 : 100),
+        y: canvas.height / 2,
+        r: 20, vx: 0, vy: 0,
+        trail: [],
+        invTimer: 0, shieldTimer: 0,
+        speed: 1 + upgrades["spd"] * 0.15,
+        shootCooldown: 0,
+        lastDir: { x: 1, y: 0 },
+        health: 100,
+        orbsCollected: 0,
+        ultCharge: 0, ultMax: 100, ultActive: false, ultTimer: 0,
+        ultType: id === 1 ? "HYPER_DASH" : "ENERGY_BLAST"
+    };
+}
+
+function startVSMode() {
+    game.mode = 3;
+    startGame('vs');
+}
+
+function startGame(diff) {
+    game.diff = diff;
+    game.state = "playing";
+    game.score = 0;
+    game.multiplier = 1;
+    game.combo = 0;
+    game.freezeTimer = 0;
+    game.timer = 0;
+    game.vsTimeLeft = 120;
+
+    const cfg = DIFFICULTY[diff];
+    game.maxHealth = game.health = cfg.baseHP * (game.mode === 2 ? 1.5 : 1);
+
+    // Setup Players
+    players = [createPlayer(1)];
+    
+    // UI Update for Colors
+    document.getElementById("p1-ult-bar").style.background = players[0].color;
+    document.getElementById("p1-ult-container").style.borderColor = players[0].color;
+    document.getElementById("p1-hud-stat").style.color = players[0].color;
+    document.getElementById("w-p1-label").style.color = players[0].color;
+    
+    document.getElementById("p1-ult-container").style.display = "block";
+    document.getElementById("p2-ult-container").style.display = "none";
+
+    // 2P Setup
+    if (game.mode === 2 || game.mode === 3) {
+        players.push(createPlayer(2));
+        document.getElementById("p2-ult-container").style.display = "block";
+        
+        // Update P2 Colors based on dynamic skin logic
+        document.getElementById("p2-ult-bar").style.background = players[1].color;
+        document.getElementById("p2-ult-container").style.borderColor = players[1].color;
+        document.getElementById("p2-hud-stat").style.color = players[1].color;
+        document.getElementById("w-p2-label").style.color = players[1].color;
+    }
+    
+    if(game.mode === 3) {
+        players.forEach(p => p.health = 100 + upgrades["hp"]*20);
+        document.getElementById("coop-stats").style.display = "none";
+        document.getElementById("score-container").style.display = "none";
+        document.getElementById("vs-stats").style.display = "flex";
+    } else {
+        document.getElementById("coop-stats").style.display = "block";
+        document.getElementById("score-container").style.display = "block";
+        document.getElementById("vs-stats").style.display = "none";
+    }
+
+    orbs = []; enemies = []; particles = []; bullets = []; floatingTexts = [];
+    
+    document.getElementById("start-screen").classList.add("hidden");
+    document.getElementById("shop-screen").classList.add("hidden");
+    document.getElementById("skin-screen").classList.add("hidden");
+    document.getElementById("gameover-screen").classList.add("hidden");
+    document.getElementById("winner-screen").classList.add("hidden");
+
+    clearInterval(window.orbInterval);
+    clearInterval(window.enemyInterval);
+
+    window.orbInterval = setInterval(() => {
+        if (orbs.length < cfg.orbs) {
+            orbs.push({
+                x: 100 + Math.random() * (canvas.width - 200),
+                y: 100 + Math.random() * (canvas.height - 200),
+                r: 14, pulse: Math.random() * Math.PI * 2
+            });
+        }
+    }, cfg.orbInt);
+
+    window.enemyInterval = setInterval(() => {
+        if (game.freezeTimer > 0) return;
+        const side = Math.random() < 0.5 ? -50 : canvas.width + 50;
+        enemies.push({
+            x: side,
+            y: Math.random() * canvas.height,
+            r: 32,
+            color: "#ff004c",
+            speed: 2.2 * cfg.enemySpeed,
+            health: 30 * cfg.enemyHP,
+            maxHealth: 30 * cfg.enemyHP
+        });
+    }, cfg.enemyInt);
+
+    initBackground();
+    beep(600, 0.2);
+}
+
+function initBackground() {
+    stars = [];
+    for (let i = 0; i < 300; i++) {
+        stars.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            size: 1 + Math.random() * 2,
+            speed: 0.3 + Math.random() * 0.7
+        });
+    }
+    nebulae = [];
+    for (let i = 0; i < 6; i++) {
+        nebulae.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: 300 + Math.random() * 400
+        });
+    }
+}
+
+// --- LOGIC ---
+function playerTakesDamage(player, amount) {
+    if(player.invTimer > 0) return;
+    
+    player.invTimer = 1.5;
+    createExplosion(player.x, player.y, 30, "#ff0000");
+    beep(150, 0.3, 0.6, 'square');
+
+    if(game.mode === 3) {
+        player.health -= amount;
+        spawnFloatingText(`-${amount}`, player.x, player.y, "#f00");
+        if(player.health <= 0) endVSGame(player.id === 1 ? "P2" : "P1", "KILL CONFIRMED");
+    } else {
+        game.health -= amount;
+        if(game.health <= 0) endGame();
+    }
+}
+
+function endVSGame(winner, reason) {
+    game.state = "gameover";
+    clearInterval(window.orbInterval);
+    clearInterval(window.enemyInterval);
+
+    const title = document.getElementById("winner-title");
+    title.textContent = winner === "DRAW" ? "MATCH DRAW!" : (winner === "P1" ? "PLAYER 1 WINS!" : "PLAYER 2 WINS!");
+    title.className = "winner-title " + (winner === "P1" ? "p1-wins" : (winner === "P2" ? "p2-wins" : "draw"));
+    
+    // Update colors on win screen
+    try {
+        document.querySelector('.p1-wins').style.color = players[0].color;
+        if(players[1]) document.querySelector('.p2-wins').style.color = players[1].color;
+    } catch(e){/* ignore if missing */ }
+
+    document.getElementById("win-reason").textContent = reason;
+    document.getElementById("end-p1-orbs").textContent = players[0].orbsCollected;
+    document.getElementById("end-p2-orbs").textContent = players[1].orbsCollected;
+    
+    document.getElementById("winner-screen").classList.remove("hidden");
+    beep(winner === "P1" ? 600 : 400, 0.5, 0.5);
+}
+
+function endGame() {
+    game.state = "gameover";
+    clearInterval(window.orbInterval);
+    clearInterval(window.enemyInterval);
+
+    const earned = Math.floor(game.score / 10 * (1 + upgrades["cred"] * 0.2));
+    credits += earned;
+    saveGame();
+    updateCreditsDisplay();
+
+    document.getElementById("final-score").textContent = Math.floor(game.score);
+    document.getElementById("credits-earned").textContent = earned;
+    document.getElementById("gameover-screen").classList.remove("hidden");
+    
+    if (game.score > game.hiscore) {
+        game.hiscore = Math.floor(game.score);
+        localStorage.setItem("NH_hiscore", game.hiscore);
+        document.getElementById("hiscore").textContent = game.hiscore;
+    }
+}
+
+function spawnFloatingText(text, x, y, color) {
+    floatingTexts.push({ text, x, y, color, life: 1.0, dy: -2 });
+}
+
+function createExplosion(x, y, count, color) {
+    for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = Math.random() * 10;
+        particles.push({
+            x: x, y: y,
+            vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+            life: 1, color: color
+        });
+    }
+}
+
+// --- START SCREEN HANGAR PREVIEW RENDER ---
+function updateStartHangarPreview() {
+    const swatch = document.getElementById("hangar-swatch");
+    const dot = document.getElementById("hangar-dot");
+    const name = document.getElementById("hangar-skin-name");
+    const idx = _hangarIndex % SKINS.length;
+    const skin = SKINS[idx];
+    if (!skin) return;
+    // color swatch
+    dot.style.background = skin.color;
+    dot.style.boxShadow = `0 0 30px ${skin.color}`;
+    swatch.style.borderColor = skin.color;
+    name.textContent = skin.name.toUpperCase();
+    // highlight equip button visually if already owned/equipped
+    // (the equip button text is handled when clicked)
+}
+
+// --- MAIN LOOP ---
+function gameLoop() {
+    ctx.fillStyle = "#0a001a";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    nebulae.forEach(n => {
+        const gradient = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+        gradient.addColorStop(0, "hsla(280, 70%, 30%, 0.3)");
+        gradient.addColorStop(1, "transparent");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(n.x - n.r, n.y - n.r, n.r * 2, n.r * 2);
+    });
+
+    stars.forEach(s => {
+        s.x -= s.speed * (players[0]?.vx || 0) * 0.5;
+        if (s.x < 0) s.x += canvas.width;
+        ctx.globalAlpha = 0.5 + 0.5 * Math.sin(performance.now() / 300 + s.x);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(s.x, s.y, s.size, s.size);
+    });
+    ctx.globalAlpha = 1;
+
+    if (game.state === "playing") {
+        game.timer++;
+        
+        if(game.mode === 3 && game.timer % 60 === 0) {
+            game.vsTimeLeft--;
+            document.getElementById("vs-timer").textContent = game.vsTimeLeft;
+            if(game.vsTimeLeft <= 0) {
+                const p1 = players[0].orbsCollected;
+                const p2 = players[1].orbsCollected;
+                if(p1 > p2) endVSGame("P1", "MORE ORBS COLLECTED");
+                else if(p2 > p1) endVSGame("P2", "MORE ORBS COLLECTED");
+                else endVSGame("DRAW", "EQUAL ORBS");
+            }
+        }
+
+        if (game.freezeTimer > 0) {
+            game.freezeTimer--;
+            ctx.fillStyle = `rgba(0, 200, 255, ${game.freezeTimer/2000})`;
+            ctx.fillRect(0,0,canvas.width, canvas.height);
+        }
+
+        players.forEach(p => {
+            const controls = p.id === 1
+                ? { up: "w", down: "s", left: "a", right: "d", shoot: " ", ult: "e" }
+                : { up: "arrowup", down: "arrowdown", left: "arrowleft", right: "arrowright", shoot: "enter", ult: "/" };
+
+            let ax = 0, ay = 0;
+            if (keys[controls.left]) ax -= 1;
+            if (keys[controls.right]) ax += 1;
+            if (keys[controls.up]) ay -= 1;
+            if (keys[controls.down]) ay += 1;
+
+            let speedMult = 1;
+            if (p.ultActive && p.ultType === "HYPER_DASH") speedMult = 2.5;
+
+            p.vx += ax * 0.6 * p.speed * speedMult;
+            p.vy += ay * 0.6 * p.speed * speedMult;
+            p.vx *= 0.92; p.vy *= 0.92;
+            p.x += p.vx; p.y += p.vy;
+
+            p.x = Math.max(p.r, Math.min(canvas.width - p.r, p.x));
+            p.y = Math.max(p.r, Math.min(canvas.height - p.r, p.y));
+
+            const speed = Math.hypot(p.vx, p.vy);
+            if (speed > 0.5) {
+                p.lastDir.x = p.vx / speed;
+                p.lastDir.y = p.vy / speed;
+            }
+
+            if (p.shootCooldown > 0) p.shootCooldown--;
+            if (keys[controls.shoot] && p.shootCooldown <= 0) {
+                const gunLvl = upgrades["gun"];
+                const dmg = 8 + (gunLvl * 4);
+                const rate = Math.max(5, 15 - gunLvl);
+                bullets.push({
+                    x: p.x + p.lastDir.x * 20,
+                    y: p.y + p.lastDir.y * 20,
+                    vx: p.lastDir.x * 15,
+                    vy: p.lastDir.y * 15,
+                    damage: dmg,
+                    color: p.color, // BULLET INHERITS SKIN COLOR
+                    life: 100,
+                    ownerId: p.id
+                });
+                p.shootCooldown = (p.ultActive && p.ultType === "HYPER_DASH") ? rate/2 : rate;
+                beep(2000 + Math.random()*500, 0.05, 0.1, 'sawtooth');
+            }
+
+            if (!p.ultActive && p.ultCharge < p.ultMax) p.ultCharge += 0.05;
+            if (p.ultCharge >= p.ultMax && keys[controls.ult] && !p.ultActive) {
+                p.ultActive = true;
+                p.ultCharge = 0;
+                p.ultTimer = 300;
+                
+                if (p.ultType === "HYPER_DASH") {
+                    spawnFloatingText("HYPER DASH!", p.x, p.y - 40, p.color);
+                    p.invTimer = 300/60;
+                } else if (p.ultType === "ENERGY_BLAST") {
+                    spawnFloatingText("ENERGY BLAST!", p.x, p.y - 40, p.color);
+                    enemies.forEach(e => {
+                         if(Math.hypot(p.x-e.x, p.y-e.y) < 600) {
+                             e.health -= 500;
+                             createExplosion(e.x,e.y, 20, p.color);
+                         }
+                    });
+                    p.ultActive = false; 
+                    createExplosion(p.x, p.y, 100, p.color);
+                    beep(100, 1.0, 0.5, 'square');
+                }
+            }
+            if (p.ultActive && p.ultType === "HYPER_DASH") {
+                p.ultTimer--;
+                createExplosion(p.x, p.y, 2, p.color); 
+                if (p.ultTimer <= 0) p.ultActive = false;
+            }
+
+            const bar = document.getElementById(p.id === 1 ? 'p1-ult-bar' : 'p2-ult-bar');
+            const container = document.getElementById(p.id === 1 ? 'p1-ult-container' : 'p2-ult-container');
+            if (bar) {
+                bar.style.width = Math.min(100, p.ultCharge) + "%";
+                if(p.ultCharge >= 100) container.classList.add("ult-ready");
+                else container.classList.remove("ult-ready");
+            }
+
+            if(game.mode === 3) {
+                document.getElementById(`p${p.id}-hp`).textContent = Math.ceil(p.health);
+                document.getElementById(`p${p.id}-orbs`).textContent = p.orbsCollected;
+            }
+
+            p.trail.push({ x: p.x, y: p.y, a: 1 });
+            if (p.trail.length > 20) p.trail.shift();
+            p.trail.forEach(t => t.a *= 0.94);
+            if (p.invTimer > 0) p.invTimer -= 0.016;
+        });
+
+        if (upgrades["mag"] > 0) {
+            const range = 100 + upgrades["mag"] * 70;
+            orbs.forEach(orb => {
+                players.forEach(pl => {
+                    const dx = pl.x - orb.x, dy = pl.y - orb.y;
+                    if (Math.hypot(dx, dy) < range) { orb.x += dx * 0.08; orb.y += dy * 0.08; }
+                });
+            });
+        }
+
+        bullets = bullets.filter(b => {
+            b.x += b.vx; b.y += b.vy; b.life--;
+            let hit = false;
+            
+            enemies.forEach(e => {
+                if (hit) return;
+                if (Math.hypot(b.x - e.x, b.y - e.y) < e.r + 5) {
+                    e.health -= b.damage; hit = true;
+                    if(e.health > 0) beep(200, 0.05, 0.1);
+                    const shooter = players.find(p => p.id === b.ownerId);
+                    if(shooter) shooter.ultCharge = Math.min(100, shooter.ultCharge + 1);
+                }
+            });
+            return b.life > 0 && !hit && b.x > -50 && b.x < canvas.width + 50 && b.y > -50 && b.y < canvas.height + 50;
+        });
+
+        orbs = orbs.filter(orb => {
+            orb.pulse += 0.15;
+            let collected = false;
+            players.forEach(pl => {
+                if (Math.hypot(pl.x - orb.x, pl.y - orb.y) < pl.r + orb.r) {
+                    collected = true;
+                    game.combo++;
+                    game.score += 10 * game.multiplier;
+                    pl.ultCharge = Math.min(100, pl.ultCharge + 5); 
+                    pl.orbsCollected++;
+                    
+                    game.multiplier = Math.min(15 + upgrades["cap"] * 5, 1 + Math.floor(game.combo / 4));
+                    createExplosion(orb.x, orb.y, 8, pl.color); // EXPLOSION MATCHES PLAYER COLOR
+                    beep(600 + game.combo * 10, 0.08, 0.3);
+                    setTimeout(() => { if (game.combo > 0) game.combo = 0; }, 3000);
+                }
+            });
+            return !collected;
+        });
+
+        enemies = enemies.filter(enemy => {
+            if (game.freezeTimer <= 0) {
+                let target = null, minDist = 99999;
+                players.forEach(p => {
+                    const d = Math.hypot(p.x - enemy.x, p.y - enemy.y);
+                    if (d < minDist) { minDist = d; target = p; }
+                });
+                if (target) {
+                    const dx = target.x - enemy.x, dy = target.y - enemy.y;
+                    const dist = Math.hypot(dx, dy) || 1;
+                    enemy.x += (dx / dist) * enemy.speed;
+                    enemy.y += (dy / dist) * enemy.speed;
+                }
+            }
+
+            let dead = false;
+            players.forEach(pl => {
+                if (Math.hypot(pl.x - enemy.x, pl.y - enemy.y) < pl.r + enemy.r) {
+                    if (pl.ultActive && pl.ultType === "HYPER_DASH") {
+                        enemy.health = 0;
+                        createExplosion(enemy.x, enemy.y, 20, pl.color);
+                    } else {
+                        enemy.health -= 20 + upgrades["dmg"] * 10;
+                        playerTakesDamage(pl, 15);
+                    }
+                    const ang = Math.atan2(enemy.y - pl.y, enemy.x - pl.x);
+                    enemy.x += Math.cos(ang) * 20;
+                    enemy.y += Math.sin(ang) * 20;
+                }
+            });
+
+            if (enemy.health <= 0) {
+                dead = true;
+                game.score += 100 * game.multiplier;
+                createExplosion(enemy.x, enemy.y, 30, enemy.color);
+                beep(300, 0.2, 0.5);
+                players.forEach(p => p.ultCharge = Math.min(100, p.ultCharge + 2)); 
+            }
+            return !dead;
+        });
+
+        particles = particles.filter(p => {
+            p.x += p.vx; p.y += p.vy; p.life -= 0.02;
+            ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+            ctx.fillRect(p.x - 4, p.y - 4, 8, 8);
+            return p.life > 0;
+        });
+        ctx.globalAlpha = 1;
+
+        floatingTexts = floatingTexts.filter(t => {
+            t.y += t.dy; t.life -= 0.02;
+            ctx.globalAlpha = t.life; ctx.font = "bold 20px Orbitron";
+            ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y);
+            return t.life > 0;
+        });
+        ctx.globalAlpha = 1;
+
+        if(game.mode !== 3) {
+            document.getElementById("score").textContent = Math.floor(game.score);
+            document.getElementById("health").textContent = Math.floor(game.health);
+            document.getElementById("multiplier").textContent = game.multiplier + "x";
+        }
+    }
+
+    orbs.forEach(o => {
+        ctx.shadowBlur = 30; ctx.shadowColor = "#ff00ff";
+        ctx.fillStyle = "#ff00ff"; ctx.beginPath();
+        ctx.arc(o.x, o.y, o.r + Math.sin(o.pulse) * 4, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.shadowBlur = 0;
+
+    bullets.forEach(b => {
+        ctx.shadowBlur = 10; ctx.shadowColor = b.color;
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(b.x - b.vx, b.y - b.vy);
+        ctx.stroke();
+    });
+
+    players.forEach(p => {
+        if (p.ultActive) {
+            ctx.shadowBlur = 50; ctx.shadowColor = p.color; ctx.strokeStyle = p.color;
+            ctx.lineWidth = 5; ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r + 15, 0, Math.PI * 2); ctx.stroke();
+            if (p.ultType === "ENERGY_BLAST") {
+                ctx.fillStyle = `rgba(255, 255, 255, 0.5)`;
+                ctx.beginPath(); ctx.arc(p.x, p.y, 600, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+        
+        if (p.ultCharge >= 100 && !p.ultActive) {
+            ctx.shadowBlur = 20; ctx.shadowColor = "#fff"; ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 2; ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r + 8 + Math.sin(performance.now()/100)*5, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        p.trail.forEach((t, i) => {
+            ctx.fillStyle = p.color; ctx.beginPath();
+            ctx.arc(t.x, t.y, p.r * 0.7, 0, Math.PI * 2); ctx.fill();
+        });
+        
+        if (p.invTimer <= 0 || Math.floor(performance.now() / 80) % 2 === 0) {
+            ctx.shadowBlur = 50; ctx.shadowColor = p.color;
+            ctx.fillStyle = p.color; ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#fff";
+            ctx.beginPath(); ctx.arc(p.x + p.lastDir.x*15, p.y + p.lastDir.y*15, 6, 0, Math.PI*2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    });
+    ctx.shadowBlur = 0;
+
+    enemies.forEach(e => {
+        if (game.freezeTimer > 0) {
+             ctx.fillStyle = "#00ccff"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+             ctx.strokeRect(e.x-e.r, e.y-e.r, e.r*2, e.r*2);
+        } else { ctx.fillStyle = e.color; }
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "red"; ctx.fillRect(e.x-20, e.y-50, 40, 6);
+        ctx.fillStyle = "#0f0"; ctx.fillRect(e.x-20, e.y-50, 40 * (Math.max(0,e.health)/e.maxHealth), 6);
+    });
+
+    requestAnimationFrame(gameLoop);
+}
+
+// initialize UI and preview
+function initUI() {
+    updateCreditsDisplay();
+    updateShopUI();
+    updateSkinsUI();
+    // ensure hangar index aligns with currentSkin if possible
+    const idx = SKINS.findIndex(s => s.id === currentSkin);
+    if (idx >= 0) _hangarIndex = idx;
+    updateStartHangarPreview();
+}
+
+initBackground();
+initUI();
+gameLoop();
+
+// resize handling
+window.addEventListener('resize', () => {
+    canvas.width = innerWidth; canvas.height = innerHeight;
+    initBackground();
+    updateStartHangarPreview();
+});
+
+// Expose for debugging if needed
+window._NH = {
+    SKINS, UPGRADES, saveGame, buySkin, equipSkin, unlockedSkins
+};
+</script>
+</body>
+</html>
